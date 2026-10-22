@@ -1,0 +1,10 @@
+node_modules
+client/dist
+server/data
+.env*
+!.env.example
+*.msbackup
+.claude/
+.impeccable/
+*.log
+server/.test-data-*

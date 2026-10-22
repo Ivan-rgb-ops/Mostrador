@@ -1,0 +1,70 @@
+services:
+  - type: web
+    name: mostrador
+    runtime: node
+    plan: free
+    region: virginia
+    autoDeployTrigger: off
+    buildCommand: node scripts/render-build.mjs
+    startCommand: node scripts/render-start.mjs
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: AUTH_PROVIDER
+        value: supabase
+      - key: AUTH_EMAIL_ENABLED
+        value: "false"
+      - key: AUTH_ALLOWED_ORIGINS
+        value: ""
+      - key: DATABASE_SSL
+        value: "true"
+      - key: DATABASE_CA_FILE
+        value: server/certs/supabase-ca.crt
+      - key: BETA_REGISTRATION_OPEN
+        value: "false"
+      - key: BETA_MAX_ACCOUNTS
+        value: "10"
+      - key: TRIAL_RESPONSES
+        value: "100"
+      - key: MAX_BOTS_PER_USER
+        value: "10"
+      - key: AI_MAX_REQUESTS_PER_DAY
+        value: "300"
+      - key: AI_MAX_CONCURRENT
+        value: "3"
+      - key: AI_MAX_CONCURRENT_PER_ACCOUNT
+        value: "2"
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: SUPPORT_EMAIL
+        value: bot.mostrador@gmail.com
+      - key: LEGAL_OPERATOR_NAME
+        value: Ivan Pieretto
+      - key: LEGAL_CONTACT_EMAIL
+        value: bot.mostrador@gmail.com
+      - key: LEGAL_HOST_REGION
+        value: Estados Unidos (Render Virginia y Supabase us-east-1)
+      - key: LEGAL_PUBLICATION_APPROVED
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: BETA_ALLOWED_EMAILS
+        sync: false
+      - key: SUPPORT_ADMIN_USER_IDS
+        sync: false

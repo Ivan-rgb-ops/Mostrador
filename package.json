@@ -1,0 +1,25 @@
+{
+  "name": "chatbot-creator",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm run start --prefix server",
+    "local": "node scripts/start-local.mjs",
+    "test:server": "node --test server/test/integration.test.mjs server/test/legal.test.mjs",
+    "check:ai": "node scripts/check-ai.mjs",
+    "test:postgres": "node scripts/test-postgres.mjs",
+    "db:migrate": "node scripts/database.mjs migrate",
+    "db:import-json": "node scripts/database.mjs import-json",
+    "db:backup-json": "node scripts/database.mjs backup-json",
+    "db:backup": "node scripts/database.mjs backup",
+    "db:verify-backup": "node scripts/database.mjs verify-backup",
+    "db:restore": "node scripts/database.mjs restore",
+    "db:users": "node scripts/database.mjs users"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
