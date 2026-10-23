@@ -34,6 +34,7 @@ export default function Layout() {
             <Link to="/register">Crear cuenta</Link>
           </>}</LandingNav>}
           <nav className="topnav" aria-label="Principal">
+            <NavLink to="/docs">Guía de uso</NavLink>
             {user ? (
               <>
                 <NavLink to="/app" end={false}>Mis chatbots</NavLink>

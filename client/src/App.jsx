@@ -8,6 +8,7 @@ import NewBot from './pages/NewBot.jsx';
 import BotEditor from './pages/BotEditor.jsx';
 import { UsagePage, MovementsPage, ContactPage } from './pages/AccountPages.jsx';
 import McpPage from './pages/McpPage.jsx';
+import DocsPage from './pages/DocsPage.jsx';
 import { LegalHome, PrivacyPage, TermsPage, CookiesPage, AiPage, DataAgreementPage, PublicContactPage } from './pages/LegalPages.jsx';
 
 function Private({ children }) {
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="app/movements" element={<Private><MovementsPage /></Private>} />
         <Route path="app/contact" element={<Private><ContactPage /></Private>} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="docs" element={<DocsPage />} />
         <Route path="legal" element={<LegalHome />} />
         <Route path="privacidad" element={<PrivacyPage />} />
         <Route path="terminos" element={<TermsPage />} />

@@ -44,6 +44,7 @@ r.post('/bots/:id/chat', limiter, loadPublicBot, async (req, res) => {
     res.json({ reply });
   } catch (e) {
     console.error('[chat]', e.message);
+    if (['ai_paused', 'ai_total_limit', 'ai_usage_invalid'].includes(e.code)) return res.status(e.status || 503).json({ error: 'Las respuestas de IA están pausadas por la plataforma. El asistente conserva su información. Contactá al negocio por otro medio.', code: e.code });
     res.status(e.status === 503 ? 503 : e.status === 429 ? 429 : 502).json({ error: e.code === 'quota_exhausted' ? 'Este asistente alcanzó su límite de respuestas. Contactá al negocio por otro medio.' : 'No pude responder en este momento. Probá de nuevo en un rato.', ...(e.code ? { code: e.code } : {}) });
   }
 });

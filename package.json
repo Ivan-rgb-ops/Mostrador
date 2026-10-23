@@ -8,7 +8,7 @@
     "build": "npm run build --prefix client",
     "start": "npm run start --prefix server",
     "local": "node scripts/start-local.mjs",
-    "test:server": "node --test server/test/integration.test.mjs server/test/legal.test.mjs",
+    "test:server": "node --test --test-concurrency=1 server/test/integration.test.mjs server/test/legal.test.mjs server/test/ai-budget.test.mjs",
     "check:ai": "node scripts/check-ai.mjs",
     "test:postgres": "node scripts/test-postgres.mjs",
     "db:migrate": "node scripts/database.mjs migrate",
