@@ -5,11 +5,14 @@ import rateLimit from 'express-rate-limit';
 import { db, save, uid } from '../db.js';
 import { answer } from '../chat.js';
 import { allowsSite } from '../domains.js';
+import { conversationGate } from '../conversation-limits.js';
 
 const r = Router();
 r.use(cors());
 
 const limiter = rateLimit({ windowMs: 60_000, limit: 25, standardHeaders: true, legacyHeaders: false, message: { error: 'Estás escribiendo muy rápido. Esperá un momento.' } });
+const botLimiter = rateLimit({ windowMs: 60_000, limit: 40, keyGenerator: (req) => req.bot.id, message: { error: 'Este asistente está recibiendo muchas consultas. Esperá un momento.' } });
+const acquireConversation = conversationGate(db);
 
 function loadPublicBot(req, res, next) {
   const bot = db.bots.find((b) => b.id === req.params.id);
@@ -25,28 +28,27 @@ r.get('/bots/:id/config', loadPublicBot, async (req, res) => {
   res.json({ name: b.name, welcomeMessage: b.welcomeMessage, suggestions: b.suggestions, appearance: b.appearance });
 });
 
-r.post('/bots/:id/chat', limiter, loadPublicBot, async (req, res) => {
+r.post('/bots/:id/chat', limiter, loadPublicBot, botLimiter, async (req, res) => {
   const { sessionId, message } = req.body || {};
   if (typeof message !== 'string' || !message.trim() || message.length > 2000 || typeof sessionId !== 'string' || !/^[a-zA-Z0-9_-]{12,64}$/.test(sessionId)) return res.status(400).json({ error: 'Mensaje o sesión inválidos.' });
-  let conv = db.conversations.find((c) => c.botId === req.bot.id && c.sessionId === sessionId);
-  if (!conv) {
-    conv = { id: uid(6), botId: req.bot.id, sessionId, messages: [], updatedAt: Date.now() };
-    db.conversations.push(conv);
-  }
-  if (conv.messages.length >= 200) return res.status(429).json({ error: 'Esta conversación llegó al límite.' });
+  let slot;
   try {
+    slot = acquireConversation(req.bot, sessionId);
+    const conv = slot.existing || { id: uid(6), botId: req.bot.id, sessionId, messages: [], updatedAt: Date.now() };
     const text = message.trim().slice(0, 2000);
     const { reply } = await answer(req.bot, conv.messages, text, 'widget');
     const now = Date.now();
     conv.messages.push({ role: 'user', content: text, at: now }, { role: 'assistant', content: reply, at: Date.now() });
     conv.updatedAt = Date.now();
+    // A failed or rejected response never creates an empty conversation.
+    if (!slot.existing) db.conversations.push(conv);
     await save();
     res.json({ reply });
   } catch (e) {
     console.error('[chat]', e.message);
     if (['ai_paused', 'ai_total_limit', 'ai_usage_invalid'].includes(e.code)) return res.status(e.status || 503).json({ error: 'Las respuestas de IA están pausadas por la plataforma. El asistente conserva su información. Contactá al negocio por otro medio.', code: e.code });
     res.status(e.status === 503 ? 503 : e.status === 429 ? 429 : 502).json({ error: e.code === 'quota_exhausted' ? 'Este asistente alcanzó su límite de respuestas. Contactá al negocio por otro medio.' : 'No pude responder en este momento. Probá de nuevo en un rato.', ...(e.code ? { code: e.code } : {}) });
-  }
+  } finally { slot?.release(); }
 });
 
 export default r;

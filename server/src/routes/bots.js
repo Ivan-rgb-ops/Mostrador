@@ -15,6 +15,15 @@ const r = Router();
 r.use(requireAuth);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 const testChatLimit = rateLimit({ windowMs: 60000, limit: 25, keyGenerator: (req) => req.user.id, message: { error: 'Llegaste al límite de pruebas por minuto. Esperá un momento.' } });
+const importLimit = rateLimit({ windowMs: 10 * 60000, limit: 6, keyGenerator: (req) => req.user.id, message: { error: 'Llegaste al límite de importaciones. Esperá unos minutos.' } });
+const importing = new Set();
+function importCapacity(handler) {
+  return async (req, res, next) => {
+    if (importing.size >= 2 || importing.has(req.user.id)) return res.status(429).json({ error: 'Hay una importación en proceso. Esperá a que termine.' });
+    importing.add(req.user.id);
+    try { await handler(req, res, next); } finally { importing.delete(req.user.id); }
+  };
+}
 
 const COLORS = /^#[0-9a-f]{6}$/i;
 const clampStr = (v, n) => (typeof v === 'string' ? v.slice(0, n) : undefined);
@@ -125,22 +134,23 @@ r.post('/:id/sources/qa', loadOwnBot, async (req, res) => {
   res.status(201).json({ source: sourceSummary(await addSource(req.bot, { type: 'qa', title: q, content: `Pregunta: ${q}\nRespuesta: ${value}` })) });
 });
 
-r.post('/:id/sources/url', loadOwnBot, async (req, res, next) => {
+r.post('/:id/sources/url', loadOwnBot, importLimit, importCapacity(async (req, res, next) => {
   try {
     const { title, text } = await fetchPageText(String(req.body?.url || '').trim());
     res.status(201).json({ source: sourceSummary(await addSource(req.bot, { type: 'url', title, content: text })) });
   } catch (e) { next(e); }
-});
+}));
 
-r.post('/:id/sources/file', loadOwnBot, upload.single('file'), async (req, res, next) => {
+r.post('/:id/sources/file', loadOwnBot, importLimit, importCapacity(async (req, res, next) => {
   try {
+    await new Promise((resolve, reject) => upload.single('file')(req, res, (error) => error ? reject(error) : resolve()));
     if (!req.file) return res.status(400).json({ error: 'Elegí un archivo.' });
     const name = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
     req.file.originalname = name;
     const content = await fileToText(req.file);
     res.status(201).json({ source: sourceSummary(await addSource(req.bot, { type: 'file', title: name, content })) });
   } catch (e) { next(e); }
-});
+}));
 
 r.delete('/:id/sources/:sid', loadOwnBot, async (req, res) => {
   const i = db.sources.findIndex((s) => s.id === req.params.sid && s.botId === req.bot.id);

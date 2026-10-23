@@ -1,5 +1,4 @@
-import dns from 'node:dns/promises';
-import net from 'node:net';
+import { fetchPublicPage } from './public-web.js';
 import * as cheerio from 'cheerio';
 import { chunkText } from './rag.js';
 import { db, save, uid } from './db.js';
@@ -7,6 +6,9 @@ import { db, save, uid } from './db.js';
 const MAX_CHARS = 200_000;
 
 export async function addSource(bot, { type, title, content }) {
+  const owned = new Set(db.bots.filter((b) => b.userId === bot.userId).map((b) => b.id));
+  const sources = db.sources.filter((s) => owned.has(s.botId));
+  if (sources.length >= 100 || db.sources.filter((s) => s.botId === bot.id).length >= 40 || sources.reduce((n, s) => n + s.chars, 0) + Math.min(content.length, MAX_CHARS) > 2_000_000) throw Object.assign(new Error('Llegaste al límite de conocimiento guardado de esta cuenta. Revisá tus fuentes antes de agregar más.'), { status: 429 });
   const text = content.slice(0, MAX_CHARS);
   const chunks = chunkText(text).map((t) => ({ id: uid(6), text: t }));
   if (!chunks.length) throw Object.assign(new Error('No encontramos texto para guardar.'), { status: 400 });
@@ -18,38 +20,8 @@ export async function addSource(bot, { type, title, content }) {
 
 export const sourceSummary = (s) => ({ id: s.id, type: s.type, title: s.title, chars: s.chars, chunks: s.chunks.length, createdAt: s.createdAt, preview: s.chunks[0]?.text.slice(0, 160) });
 
-function isPrivateIp(ip) {
-  if (net.isIPv6(ip)) return ip === '::1' || /^f[cd]/i.test(ip) || /^fe80/i.test(ip) || ip.startsWith('::ffff:127.');
-  const [a, b] = ip.split('.').map(Number);
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
-}
-
-// Protección SSRF: sólo http(s) públicos.
-async function assertPublicUrl(raw) {
-  let u;
-  try { u = new URL(raw); } catch { throw Object.assign(new Error('La URL no es válida.'), { status: 400 }); }
-  if (!/^https?:$/.test(u.protocol)) throw Object.assign(new Error('Sólo se aceptan URLs http o https.'), { status: 400 });
-  const addrs = await dns.lookup(u.hostname, { all: true }).catch(() => []);
-  if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) {
-    throw Object.assign(new Error('No pudimos acceder a esa URL. Usá una página pública.'), { status: 400 });
-  }
-  return u;
-}
-
 export async function fetchPageText(raw) {
-  let u = await assertPublicUrl(raw);
-  let res;
-  for (let hop = 0; hop <= 5; hop++) {
-    res = await fetch(u, { headers: { 'User-Agent': 'ChatbotCreatorBot/1.0' }, redirect: 'manual', signal: AbortSignal.timeout(15_000) });
-    if (![301, 302, 303, 307, 308].includes(res.status)) break;
-    const location = res.headers.get('location');
-    await res.body?.cancel();
-    if (!location || hop === 5) throw Object.assign(new Error('La página tiene demasiadas redirecciones o una redirección inválida.'), { status: 400 });
-    // Validate each destination before requesting it, not after following it.
-    u = await assertPublicUrl(new URL(location, u).href);
-  }
-  if (!res.ok) throw Object.assign(new Error(`La página respondió ${res.status}.`), { status: 400 });
-  const html = (await res.text()).slice(0, 2_000_000);
+  const { url: u, html } = await fetchPublicPage(raw);
   const $ = cheerio.load(html);
   $('script,style,noscript,nav,footer,header,svg,iframe,form').remove();
   const title = $('title').first().text().trim() || u.hostname;

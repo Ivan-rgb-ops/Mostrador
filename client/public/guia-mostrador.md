@@ -48,6 +48,8 @@ Los archivos admitidos por el servidor son PDF, TXT, MD, CSV, JSON y HTML. El l�
 
 La importación de una URL lee el contenido de esa página pública en ese momento. No inicia sesión en otros sitios, no recorre automáticamente todo el dominio y no mantiene una sincronización permanente. Si el contenido cambia, actualizá la fuente en Mostrador.
 
+Las páginas importadas admiten hasta 2 MB de contenido descargado. La plataforma rechaza direcciones internas. Se permiten hasta 6 importaciones de páginas o archivos cada 10 minutos por cuenta, una simultánea por cuenta y dos en toda la plataforma. El conocimiento guardado tiene un tope de 40 fuentes por bot, 100 por cuenta y 2 millones de caracteres por cuenta.
+
 No cargues datos personales que no tengas derecho a utilizar. El contenido relevante para responder puede enviarse al proveedor de IA. No uses esta prueba para documentos médicos, contraseñas o datos de pago.
 
 ## 6. Comportamiento y respuestas
@@ -114,6 +116,8 @@ Estos topes son controles de uso de la aplicación, no un cálculo de la factura
 Movimientos permite revisar la entrega inicial, las reservas, los consumos y las devoluciones. Una devolución de saldo de prueba no representa un reembolso monetario.
 
 En Conversaciones del bot podés revisar los intercambios guardados del widget y detectar información que falta. Usá esa información para mejorar las fuentes; evitá copiar datos personales innecesarios a nuevos documentos.
+
+La beta conserva hasta 100 conversaciones por bot, 200 por cuenta y 1.000 en toda la plataforma. Cada cuenta tiene un tope de 2.000 mensajes guardados. Al alcanzar un límite, el chat muestra un aviso; no borra automáticamente conversaciones anteriores. Podés revisar y eliminar tus conversaciones desde el panel. Las solicitudes fallidas no crean conversaciones vacías.
 
 ## 14. Conexiones MCP
 
